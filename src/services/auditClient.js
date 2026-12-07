@@ -10,7 +10,7 @@ import { crawlGitHubArtifacts } from './githubClient.js';
 
 async function requestAiEnrichment(payload) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 9500);
+  const timeout = setTimeout(() => controller.abort(), 25000);
 
   try {
     const res = await fetch('/api/audit', {
@@ -22,7 +22,11 @@ async function requestAiEnrichment(payload) {
     if (!res.ok) return null;
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) return null;
-    return await res.json();
+    const data = await res.json();
+    if (data?.diagnostics) {
+      console.warn('ProofLens AI fallback diagnostics:', data.diagnostics);
+    }
+    return data;
   } catch {
     return null;
   } finally {
@@ -85,7 +89,7 @@ export async function runProofAudit(usernameInput, jobDescription, resumeText = 
     report.deepSignals = crawl.evidenceIndex.deepSignals;
     return { report };
   } catch (err) {
-    if (username.toLowerCase() === DEFAULT_OFFLINE_REPORT.username) {
+    if (username.toLowerCase() === DEFAULT_OFFLINE_REPORT.username && err?.code !== 'USER_NOT_FOUND') {
       return {
         report: {
           ...DEFAULT_OFFLINE_REPORT,

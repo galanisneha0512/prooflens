@@ -17,7 +17,7 @@ import { loadBatchFromStorage, saveBatchToStorage } from '../utils/storage.js';
 import { normalizeGitHubUsername } from '../utils/validators.js';
 
 export function BatchScreenerPage({ onOpenReport }) {
-  const [handlesInput, setHandlesInput] = useState('tiangolo\nkamranahmedse\nbradtraversy');
+  const [handlesInput, setHandlesInput] = useState('tiangolo\nbradtraversy\ngaearon');
   const [jobDescription, setJobDescription] = useState(ROLE_TEMPLATES[2].jobDescription);
   const [isScreening, setIsScreening] = useState(false);
   const [progressText, setProgressText] = useState('');

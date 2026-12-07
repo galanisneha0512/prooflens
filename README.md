@@ -36,7 +36,7 @@ To stay fast (~15 seconds) without requiring OAuth login, ProofLens **does not**
 2. **Top 5 Original Repo Root Trees & Manifests (`src/core/deterministicParser.js`):** Inspects root directory entries (`Dockerfile`, `tests/`, `.github/workflows`, `schema.sql`) and parses `package.json`, `requirements.txt`, `pyproject.toml`, and `pom.xml`.
 3. **Deterministic Verification + Grounded AI (`src/core/skillMatcher.js`, `api/audit.js`):**
    - Skill verification statuses (`Verified` / `Partial` / `Missing`) and repository paths are computed **deterministically** from real fetched manifests—eliminating fabricated citations and **reducing AI hallucination**.
-   - **Groq (`llama-3.3-70b-versatile`)** primary + **Google Gemini (`gemini-2.5-flash`)** fallback enrich the 48-hour dependency graph and real-world project recommendations when API keys are configured.
+   - **Groq (`openai/gpt-oss-120b`)** primary + **Google Gemini (`gemini-3.5-flash-lite`)** fallback enrich the skill breakdown, 48-hour dependency graph, and real-world project recommendations when API keys are configured.
 
 ---
 
@@ -45,7 +45,7 @@ To stay fast (~15 seconds) without requiring OAuth login, ProofLens **does not**
 - **Persistence:** IndexedDB (`src/utils/storage.js`) with `localStorage` fallback + portable JSON Backup/Restore
 - **Audio & UX:** Web Audio API motivating synth soundscape (`src/hooks/useAmbientMusic.js`) with *Drive* / *Chill* modes and mute toggle
 - **External APIs:** GitHub REST API v3, Remotive Public Jobs API, Arbeitnow Public Job Board API
-- **AI Engine (Serverless `/api/audit`):** Groq API (`llama-3.3-70b-versatile`) + Google Gemini (`gemini-2.5-flash`)
+- **AI Engine (Serverless `/api/audit`):** Groq API (`openai/gpt-oss-120b` / `openai/gpt-oss-20b`) + Google Gemini (`gemini-3.5-flash-lite`)
 - **Testing:** Vitest (`tests/`)
 
 ---

@@ -59,7 +59,7 @@ export const ROLE_TEMPLATES = [
 
 export const QUICK_TEST_HANDLES = [
   { handle: 'tiangolo', label: '@tiangolo (Python/FastAPI)' },
-  { handle: 'kamranahmedse', label: '@kamranahmedse (Full-Stack)' },
-  { handle: 'bradtraversy', label: '@bradtraversy (Web/JS)' },
+  { handle: 'bradtraversy', label: '@bradtraversy (Full-Stack/JS)' },
+  { handle: 'gaearon', label: '@gaearon (React Core)' },
   { handle: 'vercel', label: '@vercel (Frontend/Next)' },
 ];

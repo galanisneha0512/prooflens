@@ -1,4 +1,4 @@
-import { DEFAULT_AVATAR_URL, DEFAULT_OFFLINE_REPORT } from '../data/offlineAudit.js';
+import { DEFAULT_AVATAR_URL } from '../data/offlineAudit.js';
 import { extractRoleTitle } from './jdSkillExtractor.js';
 import { calculateProofScore, computeLanguageDistribution, getReadinessLabel } from './scoring.js';
 
@@ -121,8 +121,11 @@ export function buildWeekendProjects(username, roleTitle, skills, languages, job
   const missingNames = skills.filter((s) => s.status !== 'verified').map((s) => s.name);
   const primaryGap = missingNames[0] || 'Automated Testing';
   const secondaryGap = missingNames[1] || 'CI/CD Workflows';
+  const tertiaryGap = missingNames[2] || 'Docker & Containerization';
   const knownLang =
     languages[0]?.name && languages[0].name !== 'No language metadata' ? languages[0].name : 'TypeScript';
+  const secondaryLang =
+    languages[1]?.name && languages[1].name !== 'No language metadata' ? languages[1].name : 'SQL';
   const jdLower = jobDescription.toLowerCase();
 
   const isPythonOrBackend =
@@ -133,24 +136,24 @@ export function buildWeekendProjects(username, roleTitle, skills, languages, job
   const firstProject = {
     id: `live-proj-1-${Date.now()}`,
     duration: '6–8 hours',
-    impactLabel: `Targets ${primaryGap}`,
+    impactLabel: `Closes ${primaryGap}`,
     title: isPythonOrBackend
-      ? `Smart Campus Placement Tracker API with ${primaryGap}`
+      ? `${roleTitle}: Campus Placement Telemetry API with ${primaryGap}`
       : isFrontend
-        ? `Accessible Interview Prep & Coding Tracker UI with ${primaryGap}`
-        : `${roleTitle} Production Microservice with ${primaryGap}`,
-    description: `Build a real-world ${knownLang} application solving campus recruitment workflows while directly proving ${primaryGap} and ${secondaryGap} for ${roleTitle}.`,
+        ? `${roleTitle}: Accessible Portfolio Proof Dashboard with ${primaryGap}`
+        : `${roleTitle} Production Service with ${primaryGap}`,
+    description: `Build a real-world ${knownLang} application tailored for ${roleTitle} that directly proves ${primaryGap} and ${secondaryGap} alongside your existing ${knownLang} stack.`,
     tags: [knownLang, primaryGap, secondaryGap],
     scoreGain: 13,
-    architectureSummary: `Real-world ${knownLang} service combining your existing stack with production validation, tests, and CI tailored to @${username}.`,
+    architectureSummary: `Real-world ${knownLang} service combining @${username}'s core stack with production validation, tests, and CI.`,
     deliverables: [
       `Clean architecture separating routes, validation, and data models`,
       `Concrete implementation proving ${primaryGap} and ${secondaryGap}`,
       `Automated test suite + GitHub Actions CI + architecture README`,
     ],
     starterCommands: [
-      `git init ${username}-proof-capstone && cd ${username}-proof-capstone`,
-      `# Initialize ${knownLang} project + add ${primaryGap}`,
+      `git init ${username}-${primaryGap.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-capstone`,
+      `# Scaffold ${knownLang} project + implement ${primaryGap}`,
       `git add . && git commit -m "feat: scaffold proof capstone"`,
     ],
     docsLinks: [
@@ -164,18 +167,18 @@ export function buildWeekendProjects(username, roleTitle, skills, languages, job
     ? {
         id: `live-proj-2-${Date.now()}`,
         duration: '5–6 hours',
-        impactLabel: 'Real-Time Collaboration + E2E',
-        title: 'Live Mock-Interview Rubric & Snippet Room',
+        impactLabel: `Proves ${secondaryGap}`,
+        title: `Live Mock-Interview Rubric & Snippet Room (${knownLang})`,
         description:
-          'Build a real-time peer code review workspace with strict TypeScript contracts, keyboard accessibility, and automated Playwright/Vitest checks.',
-        tags: ['React', 'TypeScript', 'Vitest', 'Playwright'],
+          `Build a real-time peer code review workspace tailored for ${roleTitle} using ${knownLang}, keyboard accessibility, and automated Playwright/Vitest checks.`,
+        tags: [knownLang, 'React', 'Vitest', 'Playwright'],
         scoreGain: 10,
         architectureSummary:
-          'Strict TypeScript React frontend with optimistic UI updates, shareable session URLs, and automated component/E2E tests.',
+          `Strict ${knownLang} React frontend with optimistic UI updates, shareable session URLs, and automated component/E2E tests.`,
         deliverables: [
           'Type-safe shared state & REST/WebSocket error boundaries',
           'Responsive accessible UI with keyboard shortcuts',
-          'Automated Vitest + Playwright verification suite',
+          `Automated verification suite proving ${secondaryGap}`,
         ],
         starterCommands: [
           'npm create vite@latest mock-interview-room -- --template react-ts',
@@ -187,7 +190,32 @@ export function buildWeekendProjects(username, roleTitle, skills, languages, job
           { label: 'Playwright Docs', url: 'https://playwright.dev/docs/intro' },
         ],
       }
-    : DEFAULT_OFFLINE_REPORT.projects[0];
+    : {
+        id: `live-proj-2-${Date.now()}`,
+        duration: '5–7 hours',
+        impactLabel: `Proves ${secondaryGap} & ${tertiaryGap}`,
+        title: `${roleTitle}: Rate-Limited Webhook & Job Queue (${knownLang} + ${secondaryLang})`,
+        description:
+          `Build an event-driven microservice in ${knownLang} & ${secondaryLang} demonstrating ${secondaryGap}, ${tertiaryGap}, and reproducible integration tests for ${roleTitle}.`,
+        tags: [knownLang, secondaryLang, secondaryGap, tertiaryGap],
+        scoreGain: 11,
+        architectureSummary:
+          `Containerized ${knownLang} API with schema validation, idempotent queue worker, ${secondaryLang} persistence, and CI pipeline.`,
+        deliverables: [
+          `Schema-validated endpoints with structured error handling`,
+          `Implementation proving ${secondaryGap} & ${tertiaryGap}`,
+          `Automated integration test suite + Docker Compose setup`,
+        ],
+        starterCommands: [
+          `mkdir ${username}-webhook-service && cd ${username}-webhook-service`,
+          `# Initialize ${knownLang} + ${secondaryLang} service and Dockerfile`,
+          `docker compose up --build`,
+        ],
+        docsLinks: [
+          { label: 'Docker Compose Docs', url: 'https://docs.docker.com/compose/' },
+          { label: 'PostgreSQL Documentation', url: 'https://www.postgresql.org/docs/current/' },
+        ],
+      };
 
   return [firstProject, secondProject];
 }

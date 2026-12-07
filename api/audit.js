@@ -19,46 +19,60 @@ export default async function handler(req, res) {
   }
 
   const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'anon';
-  const rate = await checkRateLimit(`audit:${ip}`, 20, 60_000);
+  const rate = await checkRateLimit(`audit:${ip}`, 25, 60_000);
   if (!rate.allowed) {
     return res.status(429).json({ error: 'Rate limit exceeded. Please try again in a minute.' });
   }
 
-  const validation = validateAuditPayload(req.body);
+  let body = req.body;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = null;
+    }
+  }
+
+  const validation = validateAuditPayload(body);
   if (!validation.valid) {
     return res.status(400).json({ error: validation.error });
   }
 
   const payload = validation.data;
-  const cacheKey = `audit:${payload.username.toLowerCase()}:${hashKey(payload.jobDescription)}`;
+  const cacheKey = `audit:v2:${payload.username.toLowerCase()}:${hashKey(payload.jobDescription)}`;
 
   const cached = await getCachedValue(cacheKey);
   if (cached) {
     return res.status(200).json({ ...cached, cached: true });
   }
 
+  let groqError;
   try {
-    const groqResult = await runGroqAudit(payload);
+    const { parsed, model } = await runGroqAudit(payload);
     const out = {
-      provider: 'Groq (llama-3.3-70b-versatile)',
-      enrichment: groqResult,
+      provider: `Groq (${model})`,
+      enrichment: parsed,
     };
     await setCachedValue(cacheKey, out, 900);
     return res.status(200).json(out);
-  } catch {
-    try {
-      const geminiResult = await runGeminiAudit(payload);
-      const out = {
-        provider: 'Google Gemini (gemini-2.5-flash)',
-        enrichment: geminiResult,
-      };
-      await setCachedValue(cacheKey, out, 900);
-      return res.status(200).json(out);
-    } catch {
-      return res.status(200).json({
-        provider: 'Deterministic Rule Engine (AI fallback)',
-        enrichment: null,
-      });
-    }
+  } catch (err) {
+    groqError = err?.message || 'Groq error';
+  }
+
+  try {
+    const { parsed, model } = await runGeminiAudit(payload);
+    const out = {
+      provider: `Google Gemini (${model})`,
+      enrichment: parsed,
+    };
+    await setCachedValue(cacheKey, out, 900);
+    return res.status(200).json(out);
+  } catch (err) {
+    const geminiError = err?.message || 'Gemini error';
+    return res.status(200).json({
+      provider: 'Deterministic Manifest Engine (AI fallback)',
+      enrichment: null,
+      diagnostics: { groqError, geminiError },
+    });
   }
 }

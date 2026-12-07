@@ -1,13 +1,18 @@
 import { buildAuditSystemPrompt, buildAuditUserPrompt } from './auditPrompt.js';
 
-export async function runGroqAudit(payload) {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    throw new Error('GROQ_API_KEY not configured');
-  }
+function cleanAndParseJson(rawText) {
+  const cleaned = String(rawText || '')
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
 
+async function callGroqModel(model, apiKey, payload) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 14000);
 
   try {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -18,8 +23,9 @@ export async function runGroqAudit(payload) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model,
         temperature: 0.25,
+        max_completion_tokens: 3200,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: buildAuditSystemPrompt() },
@@ -29,14 +35,28 @@ export async function runGroqAudit(payload) {
     });
 
     if (!res.ok) {
-      throw new Error(`Groq API failed with status ${res.status}`);
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`Groq ${model} failed (${res.status}): ${errBody.slice(0, 140)}`);
     }
 
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content;
-    if (!text) throw new Error('Groq returned empty content');
-    return JSON.parse(text);
+    if (!text) throw new Error(`Groq ${model} returned empty content`);
+    return { parsed: cleanAndParseJson(text), model };
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+export async function runGroqAudit(payload) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    throw new Error('GROQ_API_KEY not configured');
+  }
+
+  try {
+    return await callGroqModel('openai/gpt-oss-120b', apiKey, payload);
+  } catch {
+    return await callGroqModel('openai/gpt-oss-20b', apiKey, payload);
   }
 }
