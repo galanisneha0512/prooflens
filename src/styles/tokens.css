@@ -1,0 +1,230 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Balanced Warm + Cool Brand & Semantic Colors */
+  --color-midnight-navy: #131B2E;
+  --color-royal-blue: #3B5BDB;
+  --color-electric-blue: #5C7CFA;
+  --color-soft-ice: #EDF2FF;
+  --color-teal-accent: #0CA678;
+  --color-fresh-mint: #E6FCF5;
+  --color-soft-lavender: #F3F0FF;
+  --color-warm-amber: #F59F00;
+  --color-coral-accent: #E8594A;
+  --color-violet-accent: #7950F2;
+
+  /* Light Palette — Soft Off-White Surfaces for Zero Eye Strain */
+  --color-light-primary: #364FC7;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #4263EB;
+  --color-light-on-primary-container: #EDF2FF;
+  --color-light-secondary: #087F5B;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #C3FAE8;
+  --color-light-on-secondary-container: #064E3B;
+  --color-light-tertiary: #B45309;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #FEF3C7;
+  --color-light-on-tertiary-container: #78350F;
+  --color-light-coral: #D9483B;
+  --color-light-coral-container: #FFE8E5;
+  --color-light-violet: #6741D9;
+  --color-light-violet-container: #F3F0FF;
+  --color-light-error: #C92A2A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFE3E3;
+  --color-light-on-error-container: #7F1D1D;
+  --color-light-background: #F8F9FC;
+  --color-light-on-background: #1E293B;
+  --color-light-surface: #F8F9FC;
+  --color-light-surface-dim: #E2E8F0;
+  --color-light-surface-bright: #FFFFFF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F1F4F9;
+  --color-light-surface-container: #E9EEF6;
+  --color-light-surface-container-high: #E2E8F2;
+  --color-light-surface-container-highest: #D7DFEC;
+  --color-light-on-surface: #1E293B;
+  --color-light-surface-variant: #E4E7F1;
+  --color-light-on-surface-variant: #475569;
+  --color-light-outline: #64748B;
+  --color-light-outline-variant: #CBD5E1;
+  --color-light-inverse-surface: #131B2E;
+  --color-light-inverse-on-surface: #F1F5F9;
+  --color-light-inverse-primary: #BAC8FF;
+  --color-light-verified: #087F5B;
+  --color-light-on-verified: #FFFFFF;
+  --color-light-verified-container: #D3F9D8;
+  --color-light-on-verified-container: #064E3B;
+  --color-light-partial: #B45309;
+  --color-light-on-partial: #FFFFFF;
+  --color-light-partial-container: #FEF3C7;
+  --color-light-on-partial-container: #78350F;
+  --color-light-missing: #C92A2A;
+  --color-light-on-missing: #FFFFFF;
+  --color-light-missing-container: #FFE3E3;
+  --color-light-on-missing-container: #7F1D1D;
+
+  /* Dark Palette — Deep Soothing Slate for Zero Glare */
+  --color-dark-primary: #BAC8FF;
+  --color-dark-on-primary: #132257;
+  --color-dark-primary-container: #4263EB;
+  --color-dark-on-primary-container: #EDF2FF;
+  --color-dark-secondary: #63E6BE;
+  --color-dark-on-secondary: #053B2C;
+  --color-dark-secondary-container: #0B4F3E;
+  --color-dark-on-secondary-container: #C3FAE8;
+  --color-dark-tertiary: #FCD34D;
+  --color-dark-on-tertiary: #451A03;
+  --color-dark-tertiary-container: #5C2D0C;
+  --color-dark-on-tertiary-container: #FEF3C7;
+  --color-dark-coral: #FF8A7A;
+  --color-dark-coral-container: #5B1E18;
+  --color-dark-violet: #C4B5FD;
+  --color-dark-violet-container: #3B2878;
+  --color-dark-error: #FFA8A8;
+  --color-dark-on-error: #5F1010;
+  --color-dark-error-container: #7F1D1D;
+  --color-dark-on-error-container: #FFE3E3;
+  --color-dark-background: #0B1220;
+  --color-dark-on-background: #E2E8F0;
+  --color-dark-surface: #0B1220;
+  --color-dark-surface-dim: #0B1220;
+  --color-dark-surface-bright: #283548;
+  --color-dark-surface-container-lowest: #070C17;
+  --color-dark-surface-container-low: #111A2C;
+  --color-dark-surface-container: #162136;
+  --color-dark-surface-container-high: #1E2B42;
+  --color-dark-surface-container-highest: #273650;
+  --color-dark-on-surface: #E2E8F0;
+  --color-dark-surface-variant: #334155;
+  --color-dark-on-surface-variant: #B8C4D6;
+  --color-dark-outline: #94A3B8;
+  --color-dark-outline-variant: #2D3B52;
+  --color-dark-inverse-surface: #E2E8F0;
+  --color-dark-inverse-on-surface: #131B2E;
+  --color-dark-inverse-primary: #364FC7;
+  --color-dark-verified: #63E6BE;
+  --color-dark-on-verified: #053B2C;
+  --color-dark-verified-container: #0B4F3E;
+  --color-dark-on-verified-container: #C3FAE8;
+  --color-dark-partial: #FCD34D;
+  --color-dark-on-partial: #451A03;
+  --color-dark-partial-container: #5C2D0C;
+  --color-dark-on-partial-container: #FEF3C7;
+  --color-dark-missing: #FFA8A8;
+  --color-dark-on-missing: #5F1010;
+  --color-dark-missing-container: #7F1D1D;
+  --color-dark-on-missing-container: #FFE3E3;
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-headline: "Plus Jakarta Sans", sans-serif;
+  --font-title: "DM Sans", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-label: "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Type Scale */
+  --text-display-lg: 3.5rem;
+  --text-display-lg--line-height: 4.05rem;
+  --text-display-lg--letter-spacing: -1.3px;
+  --text-display-lg--font-weight: 800;
+
+  --text-display-lg-mobile: 2.2rem;
+  --text-display-lg-mobile--line-height: 2.6rem;
+  --text-display-lg-mobile--letter-spacing: -0.7px;
+  --text-display-lg-mobile--font-weight: 800;
+
+  --text-display-md: 2.65rem;
+  --text-display-md--line-height: 3.15rem;
+  --text-display-md--letter-spacing: -0.8px;
+  --text-display-md--font-weight: 700;
+
+  --text-display-md-mobile: 1.85rem;
+  --text-display-md-mobile--line-height: 2.25rem;
+  --text-display-md-mobile--letter-spacing: -0.45px;
+  --text-display-md-mobile--font-weight: 700;
+
+  --text-headline-lg: 2.1rem;
+  --text-headline-lg--line-height: 2.6rem;
+  --text-headline-lg--letter-spacing: -0.5px;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-md: 1.6rem;
+  --text-headline-md--line-height: 2.1rem;
+  --text-headline-md--letter-spacing: -0.3px;
+  --text-headline-md--font-weight: 700;
+
+  --text-headline-sm: 1.3rem;
+  --text-headline-sm--line-height: 1.8rem;
+  --text-headline-sm--letter-spacing: -0.2px;
+  --text-headline-sm--font-weight: 600;
+
+  --text-title-lg: 1.1875rem;
+  --text-title-lg--line-height: 1.65rem;
+  --text-title-lg--letter-spacing: -0.1px;
+  --text-title-lg--font-weight: 600;
+
+  --text-title-md: 1.0625rem;
+  --text-title-md--line-height: 1.55rem;
+  --text-title-md--letter-spacing: 0px;
+  --text-title-md--font-weight: 600;
+
+  --text-title-sm: 0.9375rem;
+  --text-title-sm--line-height: 1.375rem;
+  --text-title-sm--letter-spacing: 0px;
+  --text-title-sm--font-weight: 600;
+
+  --text-body-lg: 1.15rem;
+  --text-body-lg--line-height: 1.825rem;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 1.02rem;
+  --text-body-md--line-height: 1.6rem;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 0.9rem;
+  --text-body-sm--line-height: 1.4rem;
+  --text-body-sm--letter-spacing: 0px;
+  --text-body-sm--font-weight: 400;
+
+  --text-label-lg: 0.9375rem;
+  --text-label-lg--line-height: 1.35rem;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 600;
+
+  --text-label-md: 0.8125rem;
+  --text-label-md--line-height: 1.125rem;
+  --text-label-md--letter-spacing: 0.2px;
+  --text-label-md--font-weight: 600;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.3px;
+  --text-label-sm--font-weight: 600;
+
+  --text-mono-md: 0.9rem;
+  --text-mono-md--line-height: 1.35rem;
+  --text-mono-md--letter-spacing: 0px;
+  --text-mono-md--font-weight: 500;
+
+  --text-mono-sm: 0.8rem;
+  --text-mono-sm--line-height: 1.2rem;
+  --text-mono-sm--letter-spacing: 0px;
+  --text-mono-sm--font-weight: 500;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+
+  /* Transitions */
+  --transition-duration-state-change: 180ms;
+  --transition-duration-progress-fill: 650ms;
+  --ease-progress-fill: cubic-bezier(0.22, 1, 0.36, 1);
+}
