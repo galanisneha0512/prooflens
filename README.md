@@ -97,4 +97,4 @@ Deploy directly to **Vercel** from your single-branch GitHub repository and conf
 ---
 
 ## Live Application Link
-- **Live URL:** _Add your deployed Vercel URL here after deployment_
+- **Live URL:** https://prooflens-omega.vercel.app
