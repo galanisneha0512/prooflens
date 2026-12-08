@@ -33,7 +33,7 @@ During campus placements, students apply to dozens of technical roles using gene
 ## Approach, Inspection Scope & Logic
 To stay fast (~15 seconds) without requiring OAuth login, ProofLens **does not** clone entire source codebases. Instead, it inspects:
 1. **Public GitHub Profile & Repo Metadata (`src/services/githubClient.js`, `api/github.js`):** Fetches the user profile and up to 30 recently updated public repositories, languages, and topics.
-2. **Top 5 Original Repo Root Trees & Manifests (`src/core/deterministicParser.js`):** Inspects root directory entries (`Dockerfile`, `tests/`, `.github/workflows`, `schema.sql`) and parses `package.json`, `requirements.txt`, `pyproject.toml`, and `pom.xml`.
+2. **Top 10 Original Repo Root Trees & Manifests (`src/core/deterministicParser.js`):** Inspects root directory entries (`Dockerfile`, `tests/`, `.github/workflows`, `schema.sql`), monorepo subfolders (`frontend/`, `backend/`, `client/`, `server/`), and parses `package.json`, `requirements.txt`, `pyproject.toml`, and `pom.xml`.
 3. **Deterministic Verification + Grounded AI (`src/core/skillMatcher.js`, `api/audit.js`):**
    - Skill verification statuses (`Verified` / `Partial` / `Missing`) and repository paths are computed **deterministically** from real fetched manifests—eliminating fabricated citations and **reducing AI hallucination**.
    - **Groq (`openai/gpt-oss-120b`)** primary + **Google Gemini (`gemini-3.5-flash-lite`)** fallback enrich the skill breakdown, 48-hour dependency graph, and real-world project recommendations when API keys are configured.

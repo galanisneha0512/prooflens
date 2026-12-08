@@ -432,7 +432,7 @@ export function LandingPage({ onNavigate, onQuickDemo }) {
                 Inspect Public Artifacts
               </h3>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                ProofLens checks public profile metadata, top 30 repos, top 5 root file trees, and dependency manifests
+                ProofLens checks public profile metadata, top 30 repos, top 10 root file trees, and dependency manifests
                 (`package.json`, `requirements.txt`, `pyproject.toml`, `pom.xml`) without cloning your whole codebase.
               </p>
             </div>

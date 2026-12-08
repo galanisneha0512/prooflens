@@ -25,7 +25,8 @@ async function callGroqModel(model, apiKey, payload) {
       body: JSON.stringify({
         model,
         temperature: 0.25,
-        max_completion_tokens: 3200,
+        reasoning_effort: 'low',
+        max_completion_tokens: 2800,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: buildAuditSystemPrompt() },

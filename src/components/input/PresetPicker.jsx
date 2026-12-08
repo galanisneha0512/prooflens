@@ -85,7 +85,7 @@ export function PresetPicker({ selectedTemplate, onSelectTemplate }) {
           </li>
           <li className="flex items-start gap-2">
             <CircleCheck className="w-4 h-4 text-light-verified dark:text-dark-verified shrink-0 mt-0.5" aria-hidden="true" />
-            <span>Top 5 original repos&apos; root file trees (`Dockerfile`, `tests/`, `.github/`, `schema.sql`)</span>
+            <span>Top 10 original repos&apos; root trees (`Dockerfile`, `tests/`, `.github/`, monorepo subfolders)</span>
           </li>
           <li className="flex items-start gap-2">
             <CircleCheck className="w-4 h-4 text-light-verified dark:text-dark-verified shrink-0 mt-0.5" aria-hidden="true" />
