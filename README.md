@@ -89,9 +89,19 @@ Deploy directly to **Vercel** from your single-branch GitHub repository and conf
 
 ---
 
+## Evaluation Alignment
+- **Code Quality:** Modular separation across deterministic core (`src/core/`), API services (`src/services/`, `api/_lib/`), reusable UI components (`src/components/`), and multi-page routes (`src/pages/`).
+- **Security:** Server-side API keys (`GROQ_API_KEY`, `GEMINI_API_KEY`, `GITHUB_TOKEN`), strict input validation (`src/utils/validators.js`, `api/_lib/validateRequest.js`), sliding-window rate limiting (`api/_lib/rateLimit.js`), session-only memory for optional private tokens, and `.gitignore` protection.
+- **Efficiency:** 15-minute caching (`api/_lib/cache.js`), concurrent top-10 repository manifest inspection, and single-call `/api/github?deep=1` proxy.
+- **Testing:** Automated Vitest suite (`tests/`) covering manifest parsing, scoring, skill matching, validators, and false-positive resume protection, plus ESLint verification.
+- **Accessibility & Responsiveness:** Semantic landmarks, ARIA labels, keyboard-accessible portal modals, `prefers-reduced-motion` support, and mobile-first responsive layouts.
+- **Problem Statement Alignment:** Directly bridges campus placement resume claims vs. verifiable GitHub code artifacts for both students and placement cells.
+
+---
+
 ## Assumptions, Limitations & Disclaimer
-- Only **public** GitHub repositories are inspected (private repositories are not accessed).
-- Unauthenticated client-side GitHub API calls are subject to GitHub's public rate limit (60 requests/hour per IP); adding `GITHUB_TOKEN` in Vercel increases server-side capacity to 5,000 requests/hour.
+- By default, **public** GitHub repositories are inspected; candidates may optionally supply a session-only read token in Audit Studio to inspect private repositories.
+- Unauthenticated client-side GitHub API calls are subject to GitHub's public rate limit (60 requests/hour per IP); configuring `GITHUB_TOKEN` in Vercel raises capacity to 5,000 requests/hour.
 - **Placement Disclaimer:** ProofLens provides portfolio readiness insights and skill-gap guidance based on public GitHub code artifacts. It does **not** guarantee interviews, job offers, or final campus placement.
 
 ---
@@ -106,13 +116,48 @@ Hero dashboard preview backed by live public GitHub metadata (`@tiangolo`), warm
 Supports any public GitHub handle/URL (plus optional session-only token for private repos), target Job Description with 1-click role presets, and structured `.pdf`/`.txt` resume parsing via `pdfjs-dist`.
 ![ProofLens Audit Studio](docs/screenshots/audit-studio.png)
 
-### 3. Proof Score Report & Interactive 48-Hour Dependency Graph
-Displays deterministic + AI-enriched skill verification with clickable GitHub evidence links, an editable 4-phase React Flow dependency roadmap with `.ics` calendar reminders, Recruiter Quick-Screen, and shareable links.
-![ProofLens Report & Roadmap](docs/screenshots/report-roadmap.png)
+### 3. Live Groq AI Report & Skill Breakdown
+Shows the live `Groq (openai/gpt-oss-120b)` provider badge, real scanned repository links, Deep Code Signals, calibrated Proof Score ring, and AI-grounded skill explanations.
+![ProofLens Report Overview](docs/screenshots/report-roadmap.png)
+![Live Groq AI Report](docs/screenshots/live-groq-report.png)
 
-### 4. Campus Placement Batch Screener
+### 4. Interactive 48-Hour Dependency Graph & Calendar Reminders (`.ics`)
+Color-coded 4-phase React Flow dependency graph (`0–12h`, `12–24h`, `24–36h`, `36–48h`) with editable tasks, live score projection, start date picker, and 1-click `.ics` calendar reminder export.
+![48-Hour Dependency Graph](docs/screenshots/roadmap-graph.png)
+
+### 5. Real-World Weekend Project Ideas & Official Docs Resources
+Tailored weekend capstone blueprints aligned to the target JD and missing skills, including deliverables, starter CLI commands, and clickable official documentation links.
+![Project Ideas & Docs](docs/screenshots/project-ideas-docs.png)
+
+### 6. Recruiter Quick-Screen Scorecard & Resume Truth Check
+Structured interview verification table with confidence ratings, repository artifact paths, 1-click evaluation summary copy, and Resume vs. GitHub Truth Check.
+![Recruiter Scorecard](docs/screenshots/recruiter-scorecard.png)
+
+### 7. Live Job Matcher (Country & Criteria Filters)
+Queries live public job feeds (Remotive, Arbeitnow, Greenhouse ATS, optional Adzuna) filtered by country/region, experience level, role track, and remote preference with 1-click profile auditing.
+![Live Job Matcher](docs/screenshots/job-matcher.png)
+![Live Job Matcher Result](docs/screenshots/job-matcher-result.png)
+
+### 8. Campus Placement Batch Screener
 Screens up to 12 student GitHub handles (or imported CSV roster) against one JD, persists results locally, and exports ranked CSV, JSON, or PDF shortlists.
 ![ProofLens Batch Screener](docs/screenshots/batch-screener.png)
+![ProofLens Batch Screener Processing](docs/screenshots/batch-screener-processing.png)
+
+---
+
+## Mobile Responsiveness Showcase
+
+### Mobile Screen 1 — Overview & Audit Studio
+Responsive layout with compact fixed header, touch-friendly controls, and stacked forms on mobile viewports.
+![Mobile Overview](docs/screenshots/mobile-overview.png)
+
+### Mobile Screen 2 — Mobile Report, Checklist & Score Ring
+Responsive Proof Score ring, wrapping persona tabs, and mobile-friendly 48-hour checklist view.
+![Mobile Report](docs/screenshots/mobile-report.png)
+
+### Mobile Screen 3 — Mobile Recruiter Cards & Batch Shortlist
+Card-based mobile layouts replacing wide tables for zero horizontal scrolling on phones.
+![Mobile Recruiter Cards](docs/screenshots/mobile-cards.png)
 
 ---
 
