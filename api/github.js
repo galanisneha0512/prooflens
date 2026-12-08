@@ -24,6 +24,8 @@ async function fetchRawRepoFile(owner, repo, branch, filePath, headers, hasToken
   return null;
 }
 
+const MONOREPO_SUBDIRS = ['frontend', 'client', 'web', 'backend', 'server', 'api'];
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -45,7 +47,7 @@ export default async function handler(req, res) {
   const isDeep = req.query?.deep === '1';
   const isPreview = req.query?.preview === '1';
 
-  const cacheKey = `gh:v2:${isPreview ? 'preview' : isDeep ? 'deep' : 'basic'}:${username.toLowerCase()}`;
+  const cacheKey = `gh:v3:${isPreview ? 'preview' : isDeep ? 'deep' : 'basic'}:${username.toLowerCase()}`;
   if (!userToken) {
     const cached = await getCachedValue(cacheKey);
     if (cached) {
@@ -85,7 +87,8 @@ export default async function handler(req, res) {
     let repoDetails = [];
     if (isDeep) {
       const ownRepos = repoList.filter((r) => !r.fork);
-      const candidates = (ownRepos.length > 0 ? ownRepos : repoList).slice(0, 5);
+      // Scan top 10 original repos (sorted by stars + recency) for broader coverage
+      const candidates = (ownRepos.length > 0 ? ownRepos : repoList).slice(0, 10);
 
       repoDetails = await Promise.all(
         candidates.map(async (repo, idx) => {
@@ -93,6 +96,7 @@ export default async function handler(req, res) {
             name: repo.name,
             url: repo.html_url || `https://github.com/${user.login}/${repo.name}`,
             description: repo.description || '',
+            topics: Array.isArray(repo.topics) ? repo.topics : [],
             language: repo.language || 'Mixed',
             stars: repo.stargazers_count || 0,
             isPrivate: Boolean(repo.private),
@@ -100,7 +104,7 @@ export default async function handler(req, res) {
             rootFiles: [],
             nestedDirs: [],
             nestedFiles: [],
-            manifests: {},
+            manifests: { extraPackages: [], extraRequirements: [] },
             readmeExcerpt: '',
             codeSnippets: [],
             recentCommitsCount: 0,
@@ -159,7 +163,39 @@ export default async function handler(req, res) {
               );
             }
 
-            if (idx < 3) {
+            // Check monorepo subdirs (frontend/, backend/, client/, server/) for manifests on top 6 repos
+            if (idx < 6) {
+              const presentSubdirs = MONOREPO_SUBDIRS.filter((d) =>
+                items.some((i) => i.type === 'dir' && i.name.toLowerCase() === d)
+              ).slice(0, 2);
+
+              await Promise.all(
+                presentSubdirs.map(async (sub) => {
+                  const subPkg = await fetchRawRepoFile(
+                    user.login,
+                    repo.name,
+                    repo.default_branch,
+                    `${sub}/package.json`,
+                    headers,
+                    Boolean(activeToken)
+                  );
+                  if (subPkg) detail.manifests.extraPackages.push({ path: `${sub}/package.json`, raw: subPkg });
+
+                  const subReq = await fetchRawRepoFile(
+                    user.login,
+                    repo.name,
+                    repo.default_branch,
+                    `${sub}/requirements.txt`,
+                    headers,
+                    Boolean(activeToken)
+                  );
+                  if (subReq) detail.manifests.extraRequirements.push({ path: `${sub}/requirements.txt`, raw: subReq });
+                })
+              );
+            }
+
+            // Deep scan nested folders + entry code + commits on top 4 repos
+            if (idx < 4) {
               const nestedTargets = items
                 .filter((i) => i.type === 'dir' && ['src', 'app', 'routes', 'api', 'tests', '__tests__', '.github', 'prisma'].includes(i.name))
                 .slice(0, 3);
@@ -211,7 +247,7 @@ export default async function handler(req, res) {
               }
             }
 
-            if (itemNames.has('README.md')) {
+            if (itemNames.has('README.md') && idx < 5) {
               const rawReadme = await fetchRawRepoFile(
                 user.login,
                 repo.name,
@@ -225,7 +261,7 @@ export default async function handler(req, res) {
               }
             }
           } catch {
-            // Keep base repo detail even if contents fail
+            // Keep base repo detail
           }
 
           return detail;

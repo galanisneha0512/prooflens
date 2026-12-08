@@ -12,8 +12,17 @@ import { JobMatcherPage } from './pages/JobMatcherPage.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { ReportDashboardPage } from './pages/ReportDashboardPage.jsx';
 
+const VALID_PAGES = new Set(['landing', 'workspace', 'jobs', 'batch', 'report']);
+
 export default function App() {
-  const [route, setRoute] = useState('landing');
+  const [route, setRoute] = useState(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get('page');
+      return p && VALID_PAGES.has(p) ? p : 'landing';
+    } catch {
+      return 'landing';
+    }
+  });
   const [preselectedPresetId, setPreselectedPresetId] = useState(null);
   const [prefilledJobDesc, setPrefilledJobDesc] = useState('');
   const [prefilledUsername, setPrefilledUsername] = useState('');

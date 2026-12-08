@@ -3,7 +3,7 @@ export function UnderlineNav({ items = [], activeId, onChange, ariaLabel = 'Navi
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="flex flex-wrap sm:inline-flex items-center p-1 rounded-md bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1 w-full sm:w-auto"
+      className="flex flex-wrap sm:flex-nowrap sm:inline-flex items-center p-1 rounded-md bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1 w-full sm:w-auto"
     >
       {items.map((item) => {
         const Icon = item.icon;

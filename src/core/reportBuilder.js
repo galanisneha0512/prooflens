@@ -238,7 +238,9 @@ export function buildAuditReport({
   let finalSkills = skills;
   if (Array.isArray(aiEnrichment?.skills) && aiEnrichment.skills.length > 0) {
     const aiById = new Map(aiEnrichment.skills.map((s) => [s.id, s]));
-    finalSkills = skills.map((base) => {
+    const baseIds = new Set(skills.map((s) => s.id));
+
+    const enrichedBase = skills.map((base) => {
       const aiSkill = aiById.get(base.id);
       if (!aiSkill) return base;
       return {
@@ -249,11 +251,35 @@ export function buildAuditReport({
         confidence: aiSkill.confidence || base.confidence,
       };
     });
+
+    // Include up to 3 extra JD-specific skills extracted & verified by AI
+    const extraAiSkills = aiEnrichment.skills
+      .filter((s) => s && s.name && !baseIds.has(s.id))
+      .slice(0, 3)
+      .map((s, idx) => ({
+        id: s.id || `ai-skill-${idx}`,
+        name: s.name,
+        status: ['verified', 'partial', 'missing'].includes(s.status) ? s.status : 'missing',
+        evidencePath: s.evidencePath || 'Evaluated from repo context',
+        repoUrl: `https://github.com/${user.login}`,
+        explanation: s.explanation || 'Evaluated from job description requirements.',
+        icon: s.icon || 'terminal',
+        priority: s.priority === 'Preferred' ? 'Preferred' : 'Required',
+        confidence: s.confidence || 'Medium',
+        interviewPrompt: s.interviewPrompt || `Ask candidate about practical experience with ${s.name}.`,
+      }));
+
+    finalSkills = [...enrichedBase, ...extraAiSkills];
   }
 
   const baseScore = typeof aiEnrichment?.baseScore === 'number'
     ? aiEnrichment.baseScore
-    : calculateProofScore(finalSkills);
+    : calculateProofScore(finalSkills, {
+        reposScanned,
+        recentCommitsCount: evidenceIndex.deepSignals?.recentCommitsCount || 0,
+        hasTestAssertions: Boolean(evidenceIndex.deepSignals?.hasTestAssertions),
+        hasCiWorkflowFile: Boolean(evidenceIndex.deepSignals?.hasCiWorkflowFile),
+      });
 
   const readinessLabel = aiEnrichment?.readinessLabel || getReadinessLabel(baseScore);
   const languages = computeLanguageDistribution(evidenceIndex.repoLanguages);

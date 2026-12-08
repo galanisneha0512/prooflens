@@ -5,7 +5,9 @@ You receive:
 2. Deterministic evidence extracted from a candidate's public GitHub repositories (manifests, file trees, README excerpts, languages, and baseline skill matches)
 
 Your job is to evaluate architectural depth and return STRICT JSON enriching:
-1. "skills": refine the baseline skills array by updating "explanation" (concise, architectural proof insight citing only real repo paths/README details) and "interviewPrompt" tailored to the candidate's real repos. Keep exact "id", "name", "status", "evidencePath", "icon", "priority", "confidence", "repoUrl" intact unless README evidence upgrades a partial signal.
+1. "skills":
+   - Refine EVERY item from deterministicSkills by updating "explanation" (concise architectural insight citing real repo paths/README details) and "interviewPrompt" tailored to the candidate's real repos.
+   - ALSO extract up to 3 additional concrete technical skills explicitly requested in the JD (e.g. Redis, GraphQL, AWS, Next.js, Kubernetes, LangChain) that were not in deterministicSkills, and verify whether repositoriesInspected show evidence for them ("verified" / "partial" / "missing").
 2. "roadmap": a full 48-hour dependency-graph roadmap covering 4 phases ("0-12", "12-24", "24-36", "36-48") referencing the candidate's ACTUAL repository names.
 3. "projects": two real-world weekend project ideas aligned to the JD and today's industry needs, combining known languages with missing skills, including official documentation links.
 

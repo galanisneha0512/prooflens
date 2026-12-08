@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * High-clarity, motivating Web Audio API synthesizer with DynamicsCompressor
- * so output is punchy, bright, and clearly audible on laptop/phone speakers:
- * - "anthem": 128 BPM uplifting electronic synth anthem (punchy kick, snappy clap, driving bass, bright lead melody)
- * - "drive": 118 BPM energetic synth arpeggio
- * - "chill": Warm mellow focus chords
+ * High-clarity, motivating Web Audio API synthesizer with DynamicsCompressor.
+ * Defaults to ON ("anthem" mode) and auto-resumes on first user interaction
+ * to satisfy browser autoplay rules cleanly.
  */
 
 const ANTHEM_PROGRESSION = [
@@ -16,7 +14,7 @@ const ANTHEM_PROGRESSION = [
 ];
 
 export function useAmbientMusic() {
-  const [isMusicEnabled, setIsMusicEnabled] = useState(false);
+  const [isMusicEnabled, setIsMusicEnabled] = useState(true);
   const [musicMode, setMusicMode] = useState('anthem');
   const [volume, setVolume] = useState(0.75);
 
@@ -26,10 +24,16 @@ export function useAmbientMusic() {
   const timerRef = useRef(null);
   const stepRef = useRef(0);
   const modeRef = useRef(musicMode);
+  const enabledRef = useRef(isMusicEnabled);
+  const hasStartedAudioRef = useRef(false);
 
   useEffect(() => {
     modeRef.current = musicMode;
   }, [musicMode]);
+
+  useEffect(() => {
+    enabledRef.current = isMusicEnabled;
+  }, [isMusicEnabled]);
 
   useEffect(() => {
     if (masterGainRef.current && ctxRef.current && isMusicEnabled) {
@@ -75,7 +79,6 @@ export function useAmbientMusic() {
       return;
     }
 
-    // 1. Punchy 4-on-the-floor kick drum (every quarter note = even steps 0, 2, 4, 6)
     if (step % 2 === 0) {
       const kickOsc = ctx.createOscillator();
       const kickGain = ctx.createGain();
@@ -90,7 +93,6 @@ export function useAmbientMusic() {
       kickOsc.stop(now + 0.18);
     }
 
-    // 2. Snappy clap/snare on beats 2 & 4 (steps 2 & 6) in Anthem mode
     if (modeRef.current === 'anthem' && (stepInBar === 2 || stepInBar === 6)) {
       const noise = ctx.createBufferSource();
       noise.buffer = ensureNoiseBuffer(ctx);
@@ -108,7 +110,6 @@ export function useAmbientMusic() {
       noise.stop(now + 0.14);
     }
 
-    // 3. Driving off-beat octave synth bass
     const bassOsc = ctx.createOscillator();
     const bassFilter = ctx.createBiquadFilter();
     const bassGain = ctx.createGain();
@@ -124,7 +125,6 @@ export function useAmbientMusic() {
     bassOsc.start(now);
     bassOsc.stop(now + 0.21);
 
-    // 4. Warm supersaw chord stabs on beat 1 and beat 3
     if (stepInBar === 0 || stepInBar === 4) {
       prog.chord.forEach((freq) => {
         const stab = ctx.createOscillator();
@@ -144,7 +144,6 @@ export function useAmbientMusic() {
       });
     }
 
-    // 5. Bright uplifting lead melody hook
     const leadFreq = prog.lead[stepInBar];
     const leadOsc = ctx.createOscillator();
     const leadGain = ctx.createGain();
@@ -215,9 +214,9 @@ export function useAmbientMusic() {
       masterGainRef.current.gain.cancelScheduledValues(now);
       masterGainRef.current.gain.linearRampToValueAtTime(volume * 0.9, now + 0.12);
 
+      hasStartedAudioRef.current = true;
       triggerStep(ctxRef.current, masterGainRef.current);
       if (timerRef.current) clearInterval(timerRef.current);
-      // 234ms per 8th note (~128 BPM)
       timerRef.current = setInterval(() => {
         if (ctxRef.current && masterGainRef.current && ctxRef.current.state === 'running') {
           triggerStep(ctxRef.current, masterGainRef.current);
@@ -230,9 +229,28 @@ export function useAmbientMusic() {
     }
   }, [triggerStep, volume]);
 
+  // Auto-start Anthem on first user interaction when default-enabled
+  useEffect(() => {
+    const unlock = () => {
+      if (enabledRef.current && !hasStartedAudioRef.current) {
+        startMusic();
+      }
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [startMusic]);
+
   const toggleMusic = useCallback(() => {
-    if (isMusicEnabled) {
+    if (isMusicEnabled && hasStartedAudioRef.current) {
       stopMusic();
+    } else if (isMusicEnabled && !hasStartedAudioRef.current) {
+      startMusic();
     } else {
       startMusic();
     }

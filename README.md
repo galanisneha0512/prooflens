@@ -96,5 +96,25 @@ Deploy directly to **Vercel** from your single-branch GitHub repository and conf
 
 ---
 
+## Screenshots
+
+### 1. Overview & Instant Demo
+Hero dashboard preview backed by live public GitHub metadata (`@tiangolo`), warm+cool aurora backdrop, motivating Anthem synth toggle, and 1-click JD demo triggers.
+![ProofLens Overview](docs/screenshots/overview.png)
+
+### 2. Audit Studio & Resume Truth Check
+Supports any public GitHub handle/URL (plus optional session-only token for private repos), target Job Description with 1-click role presets, and structured `.pdf`/`.txt` resume parsing via `pdfjs-dist`.
+![ProofLens Audit Studio](docs/screenshots/audit-studio.png)
+
+### 3. Proof Score Report & Interactive 48-Hour Dependency Graph
+Displays deterministic + AI-enriched skill verification with clickable GitHub evidence links, an editable 4-phase React Flow dependency roadmap with `.ics` calendar reminders, Recruiter Quick-Screen, and shareable links.
+![ProofLens Report & Roadmap](docs/screenshots/report-roadmap.png)
+
+### 4. Campus Placement Batch Screener
+Screens up to 12 student GitHub handles (or imported CSV roster) against one JD, persists results locally, and exports ranked CSV, JSON, or PDF shortlists.
+![ProofLens Batch Screener](docs/screenshots/batch-screener.png)
+
+---
+
 ## Live Application Link
 - **Live URL:** https://prooflens-omega.vercel.app

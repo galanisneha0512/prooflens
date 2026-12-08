@@ -24,7 +24,6 @@ export async function lookupGitHubProfile(usernameInput, githubToken = '') {
   const clean = normalizeGitHubUsername(usernameInput);
   if (!clean) return null;
 
-  // Prefer server proxy so GITHUB_TOKEN & cache avoid unauthenticated IP rate limits
   try {
     const proxyHeaders = {};
     if (githubToken && githubToken.trim()) proxyHeaders['x-github-token'] = githubToken.trim();
@@ -52,7 +51,7 @@ export async function lookupGitHubProfile(usernameInput, githubToken = '') {
       return null;
     }
   } catch {
-    // Fallback to direct client lookup
+    // Fallback
   }
 
   try {
@@ -123,6 +122,17 @@ function applyRepoDetailToIndex(detail, evidenceIndex) {
     if (deps.length > 0) highlights.push('pom.xml');
   }
 
+  for (const extra of detail.manifests?.extraPackages || []) {
+    const deps = parsePackageJson(extra.raw);
+    addRepoDependencies(evidenceIndex, `${detail.name}/${extra.path}`, deps);
+    if (deps.length > 0) highlights.push(extra.path);
+  }
+  for (const extra of detail.manifests?.extraRequirements || []) {
+    const deps = parseRequirementsTxt(extra.raw);
+    addRepoDependencies(evidenceIndex, `${detail.name}/${extra.path}`, deps);
+    if (deps.length > 0) highlights.push(extra.path);
+  }
+
   for (const dir of detail.nestedDirs || []) {
     evidenceIndex.deepSignals.nestedDirectoriesFound.push(`${detail.name}/${dir}/`);
     if (dir === '.github' && nestedFiles.some((s) => s.name === 'workflows')) {
@@ -140,6 +150,12 @@ function applyRepoDetailToIndex(detail, evidenceIndex) {
     if (/SELECT\s+|CREATE\s+TABLE|prisma|sqlalchemy/i.test(snippet)) {
       evidenceIndex.deepSignals.hasSqlOrOrmCode = true;
     }
+  }
+
+  // Record repo description + README text for contextual skill matching
+  const prose = `${detail.name} ${detail.description || ''} ${detail.readmeExcerpt || ''}`.trim();
+  if (prose) {
+    evidenceIndex.repoProseSnippets.push({ repo: detail.name, text: prose.toLowerCase() });
   }
 
   evidenceIndex.deepSignals.recentCommitsCount += detail.recentCommitsCount || 0;
@@ -162,9 +178,8 @@ function applyRepoDetailToIndex(detail, evidenceIndex) {
 
 export async function crawlGitHubArtifacts(usernameInput, onStep, githubToken = '') {
   const clean = normalizeGitHubUsername(usernameInput);
-  onStep?.('Fetching GitHub profile & repository manifests...');
+  onStep?.('Fetching GitHub profile & top 10 repositories...');
 
-  // 1. Try authenticated server-side deep crawl first (uses GITHUB_TOKEN 5,000 req/hr)
   let serverPayload = null;
   try {
     const proxyHeaders = {};
@@ -185,7 +200,6 @@ export async function crawlGitHubArtifacts(usernameInput, onStep, githubToken = 
     }
   } catch (err) {
     if (err instanceof ProofLensError) throw err;
-    // Fallback to client-side below
   }
 
   if (serverPayload?.user) {
@@ -194,6 +208,7 @@ export async function crawlGitHubArtifacts(usernameInput, onStep, githubToken = 
     const scannedRepos = ownRepos.length > 0 ? ownRepos : repos;
 
     const evidenceIndex = createEvidenceIndex();
+    evidenceIndex.repoProseSnippets = [];
     evidenceIndex.deepSignals = {
       nestedDirectoriesFound: [],
       hasJwtMiddlewareCode: false,
@@ -220,7 +235,7 @@ export async function crawlGitHubArtifacts(usernameInput, onStep, githubToken = 
     };
   }
 
-  // 2. Client-side fallback if /api/github is unavailable
+  // Client-side fallback if /api/github is unavailable
   const headers = buildHeaders(githubToken);
   const userRes = await fetch(`https://api.github.com/users/${encodeURIComponent(clean)}`, { headers });
 
@@ -249,9 +264,10 @@ export async function crawlGitHubArtifacts(usernameInput, onStep, githubToken = 
   const repoList = Array.isArray(repos) ? repos : [];
   const ownRepos = repoList.filter((r) => !r.fork);
   const scannedRepos = ownRepos.length > 0 ? ownRepos : repoList;
-  const topRepos = scannedRepos.slice(0, 5);
+  const topRepos = scannedRepos.slice(0, 8);
 
   const evidenceIndex = createEvidenceIndex();
+  evidenceIndex.repoProseSnippets = [];
   evidenceIndex.deepSignals = {
     nestedDirectoriesFound: [],
     hasJwtMiddlewareCode: false,
@@ -280,7 +296,7 @@ export async function crawlGitHubArtifacts(usernameInput, onStep, githubToken = 
         rootFiles: [],
         nestedDirs: [],
         nestedFiles: [],
-        manifests: {},
+        manifests: { extraPackages: [], extraRequirements: [] },
         readmeExcerpt: '',
         codeSnippets: [],
         recentCommitsCount: 0,

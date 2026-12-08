@@ -1,10 +1,11 @@
 /**
  * Matches extracted JD skill rules against deterministic GitHub repository evidence
- * including deep nested directory & code-pattern signals.
+ * including manifests, nested dirs, languages, topics, descriptions, and READMEs.
  */
 
 export function matchSkillsAgainstEvidence(matchedRules, evidenceIndex, totalReposScanned = 0) {
   const deep = evidenceIndex.deepSignals || {};
+  const proseSnippets = Array.isArray(evidenceIndex.repoProseSnippets) ? evidenceIndex.repoProseSnippets : [];
 
   return matchedRules.map((rule) => {
     let evidencePath = '';
@@ -53,6 +54,18 @@ export function matchSkillsAgainstEvidence(matchedRules, evidenceIndex, totalRep
       }
     }
 
+    // Check repo descriptions & README excerpts for supporting keyword signals
+    if (proseSnippets.length > 0 && Array.isArray(rule.keywords)) {
+      for (const snippet of proseSnippets) {
+        const matchedKw = rule.keywords.find((kw) => kw.length >= 4 && snippet.text.includes(kw.toLowerCase()));
+        if (matchedKw) {
+          if (!evidencePath) evidencePath = `${snippet.repo}/README.md`;
+          hits += 1;
+          break;
+        }
+      }
+    }
+
     // Deep code & directory signals
     if (rule.id === 'auth-security' && deep.hasJwtMiddlewareCode) {
       hits += 2;
@@ -62,7 +75,7 @@ export function matchSkillsAgainstEvidence(matchedRules, evidenceIndex, totalRep
       hits += 1;
     }
     if (rule.id === 'cicd' && deep.hasCiWorkflowFile) {
-      hits += 1;
+      hits += 2;
     }
     if (rule.id === 'sql' && deep.hasSqlOrOrmCode) {
       hits += 1;

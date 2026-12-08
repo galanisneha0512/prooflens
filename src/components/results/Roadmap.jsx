@@ -10,6 +10,7 @@ import {
 } from '@xyflow/react';
 import {
   ArrowRight,
+  CalendarPlus,
   Check,
   Clock,
   LayoutGrid,
@@ -25,6 +26,7 @@ const PHASES = [
   {
     id: '0-12',
     label: '0–12h',
+    offsetHours: 0,
     title: 'Foundation',
     edgeColor: '#3B5BDB',
     badgeClass: 'bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary',
@@ -34,6 +36,7 @@ const PHASES = [
   {
     id: '12-24',
     label: '12–24h',
+    offsetHours: 12,
     title: 'Core & Auth',
     edgeColor: '#D97706',
     badgeClass: 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-tertiary dark:text-dark-tertiary',
@@ -43,6 +46,7 @@ const PHASES = [
   {
     id: '24-36',
     label: '24–36h',
+    offsetHours: 24,
     title: 'Tests & Docker',
     edgeColor: '#E8594A',
     badgeClass: 'bg-light-coral-container dark:bg-dark-coral-container text-light-coral dark:text-dark-coral',
@@ -52,6 +56,7 @@ const PHASES = [
   {
     id: '36-48',
     label: '36–48h',
+    offsetHours: 36,
     title: 'CI/CD & Ship',
     edgeColor: '#7950F2',
     badgeClass: 'bg-light-violet-container dark:bg-dark-violet-container text-light-violet dark:text-dark-violet',
@@ -60,13 +65,24 @@ const PHASES = [
   },
 ];
 
+function formatIcsDate(date) {
+  return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+}
+
+function formatDueDate(startDateStr, offsetHours) {
+  const base = startDateStr ? new Date(`${startDateStr}T09:00:00`) : new Date();
+  if (Number.isNaN(base.getTime())) return '';
+  const due = new Date(base.getTime() + (offsetHours + 12) * 3600_000);
+  return due.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
 function MilestoneNode({ data }) {
-  const { task, phaseMeta, onToggle, onStartEdit, onDelete, canDelete } = data;
+  const { task, phaseMeta, dueLabel, onToggle, onStartEdit, onDelete, canDelete } = data;
   const completed = Boolean(task.completed);
 
   return (
     <div
-      className={`w-[252px] rounded-xl border-2 p-3.5 shadow-md transition-all backdrop-blur-md ${
+      className={`w-[258px] rounded-xl border-2 p-3.5 shadow-md transition-all backdrop-blur-md ${
         completed
           ? 'bg-light-verified-container/90 dark:bg-dark-verified-container/85 border-light-verified dark:border-dark-verified'
           : `bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 ${phaseMeta.borderClass}`
@@ -78,7 +94,7 @@ function MilestoneNode({ data }) {
         className="!w-2.5 !h-2.5 !bg-light-primary dark:!bg-dark-primary !border-2 !border-white"
       />
 
-      <div className="flex items-center justify-between gap-2 mb-2">
+      <div className="flex items-center justify-between gap-2 mb-1.5">
         <span className={`font-mono text-mono-sm px-2 py-0.5 rounded-full ${phaseMeta.badgeClass}`}>
           {phaseMeta.label} · {phaseMeta.title}
         </span>
@@ -86,6 +102,12 @@ function MilestoneNode({ data }) {
           +{task.points} pts
         </span>
       </div>
+
+      {dueLabel && (
+        <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mb-1.5">
+          Due: {dueLabel}
+        </p>
+      )}
 
       <label className="flex items-start gap-2 cursor-pointer">
         <input
@@ -159,6 +181,9 @@ export function Roadmap({
   onDeleteTask,
 }) {
   const [viewMode, setViewMode] = useState('graph');
+  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [calendarSaved, setCalendarSaved] = useState(false);
+
   const [editingTask, setEditingTask] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDuration, setEditDuration] = useState('');
@@ -216,6 +241,52 @@ export function Roadmap({
     setShowAddForm(false);
   };
 
+  const handleDownloadIcs = () => {
+    const base = startDate ? new Date(`${startDate}T09:00:00`) : new Date();
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//ProofLens//48-Hour Roadmap//EN',
+      'CALSCALE:GREGORIAN',
+    ];
+
+    roadmap.forEach((task, idx) => {
+      const phaseMeta = PHASES.find((p) => p.id === task.phase) || PHASES[0];
+      const eventStart = new Date(base.getTime() + (phaseMeta.offsetHours + idx * 1.5) * 3600_000);
+      const eventEnd = new Date(eventStart.getTime() + 2 * 3600_000);
+
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:prooflens-${task.id}@prooflens.app`,
+        `DTSTAMP:${formatIcsDate(new Date())}`,
+        `DTSTART:${formatIcsDate(eventStart)}`,
+        `DTEND:${formatIcsDate(eventEnd)}`,
+        `SUMMARY:ProofLens (${phaseMeta.label}): ${task.title.replace(/[\r\n]+/g, ' ')}`,
+        `DESCRIPTION:${task.description.replace(/[\r\n]+/g, ' ')} (+${task.points} Proof Score pts)`,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT15M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:ProofLens 48-Hour Roadmap Milestone Reminder',
+        'END:VALARM',
+        'END:VEVENT'
+      );
+    });
+
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'prooflens-48h-roadmap-reminders.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    setCalendarSaved(true);
+    setTimeout(() => setCalendarSaved(false), 2400);
+  };
+
   const { nodes, edges } = useMemo(() => {
     const phaseRows = new Map(PHASES.map((p) => [p.id, 0]));
     const generatedNodes = [];
@@ -231,10 +302,11 @@ export function Roadmap({
       generatedNodes.push({
         id: task.id,
         type: 'milestone',
-        position: { x: phaseIndex * 305 + 24, y: rowIndex * 195 + 24 },
+        position: { x: phaseIndex * 310 + 24, y: rowIndex * 215 + 24 },
         data: {
           task,
           phaseMeta,
+          dueLabel: formatDueDate(startDate, phaseMeta.offsetHours),
           onToggle: onUpdateTask,
           onStartEdit: startEdit,
           onDelete: onDeleteTask,
@@ -262,7 +334,7 @@ export function Roadmap({
     });
 
     return { nodes: generatedNodes, edges: generatedEdges };
-  }, [roadmap, onUpdateTask, onDeleteTask]);
+  }, [roadmap, startDate, onUpdateTask, onDeleteTask]);
 
   return (
     <section
@@ -281,11 +353,31 @@ export function Roadmap({
             </span>
           </div>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-            Interactive dependency graph across 48 hours. Drag nodes, edit milestones, or check off tasks to preview your Proof Score.
+            Interactive dependency graph with scheduled deadlines and 1-click Calendar reminders (`.ics`).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Start Date Picker + .ics Calendar Reminder Export */}
+          <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-label-sm">
+            <span>Start:</span>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="bg-transparent font-mono text-mono-sm focus:outline-none cursor-pointer"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={handleDownloadIcs}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-md bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container border border-warm-amber/40 font-label text-label-md hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            {calendarSaved ? <Check className="w-4 h-4" aria-hidden="true" /> : <CalendarPlus className="w-4 h-4" aria-hidden="true" />}
+            <span>{calendarSaved ? 'Saved .ics!' : 'Calendar (.ics)'}</span>
+          </button>
+
           <div className="inline-flex items-center p-1 rounded-md bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1">
             <button
               type="button"
@@ -344,7 +436,7 @@ export function Roadmap({
         </div>
       </div>
 
-      {/* Color Phase Legend */}
+      {/* Color Phase Legend with Due Times */}
       <div className="flex flex-wrap items-center gap-2.5">
         {PHASES.map((phase) => (
           <span
@@ -352,7 +444,9 @@ export function Roadmap({
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-sm ${phase.badgeClass}`}
           >
             <span className={`w-2 h-2 rounded-full ${phase.accentBg}`} />
-            <span>{phase.label} · {phase.title}</span>
+            <span>
+              {phase.label} · {phase.title} ({formatDueDate(startDate, phase.offsetHours)})
+            </span>
           </span>
         ))}
       </div>
@@ -493,7 +587,7 @@ export function Roadmap({
           <p className="sm:hidden font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Pinch or drag to explore the graph, or switch to Checklist for quick mobile tapping.
           </p>
-          <div className="w-full h-[380px] sm:h-[510px] rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest/80 dark:bg-dark-surface-container-lowest/80">
+          <div className="w-full h-[380px] sm:h-[520px] rounded-xl overflow-hidden border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest/80 dark:bg-dark-surface-container-lowest/80">
             <ReactFlow
               nodes={nodes}
               edges={edges}
@@ -519,6 +613,7 @@ export function Roadmap({
         <div className="flex flex-col gap-3">
           {roadmap.map((task) => {
             const phaseMeta = PHASES.find((p) => p.id === task.phase) || PHASES[0];
+            const dueLabel = formatDueDate(startDate, phaseMeta.offsetHours);
             return (
               <div
                 key={task.id}
@@ -536,9 +631,16 @@ export function Roadmap({
                 />
                 <div className="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
                   <div className="min-w-0">
-                    <span className={`inline-block font-mono text-mono-sm px-2 py-0.5 rounded-full mb-1 ${phaseMeta.badgeClass}`}>
-                      {task.phaseLabel || `${phaseMeta.label} · ${phaseMeta.title}`}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className={`inline-block font-mono text-mono-sm px-2 py-0.5 rounded-full ${phaseMeta.badgeClass}`}>
+                        {task.phaseLabel || `${phaseMeta.label} · ${phaseMeta.title}`}
+                      </span>
+                      {dueLabel && (
+                        <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          Due: {dueLabel}
+                        </span>
+                      )}
+                    </div>
                     <span
                       className={`font-title text-title-md block ${
                         task.completed
